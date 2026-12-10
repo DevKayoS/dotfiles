@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# plan-opus — gera um plano de implementação usando o Opus 4.7 da CONTA PESSOAL,
+# independente da conta ativa na sessão (empresa/LiteLLM ou pessoal).
+#
+# Funciona porque a conta pessoal usa login OAuth salvo em disco: ao limpar as
+# env vars ANTHROPIC_* (que apontam pra empresa), o `claude` cai de volta na
+# conta pessoal automaticamente.
+#
+# Uso:
+#   plan-opus "descrição da task"
+#   echo "descrição" | plan-opus
+#   plan-opus < arquivo.md
+#
+# Saída: plano em stdout, também salvo em $PLAN_FILE (default /tmp/claude-plan-latest.md).
+set -euo pipefail
+
+task="${1:-}"
+if [[ -z "$task" ]]; then
+  task="$(cat)"
+fi
+if [[ -z "${task//[[:space:]]/}" ]]; then
+  echo "plan-opus: nenhuma descrição de task fornecida (arg ou stdin)." >&2
+  exit 2
+fi
+
+plan_file="${PLAN_FILE:-/tmp/claude-plan-latest.md}"
+
+claude_bin="$(command -v claude || true)"
+[[ -z "$claude_bin" ]] && claude_bin="$HOME/.local/bin/claude"
+if [[ ! -x "$claude_bin" ]]; then
+  echo "plan-opus: binário 'claude' não encontrado." >&2
+  exit 127
+fi
+
+instructions=$(cat <<'EOF'
+Você é um arquiteto de software sênior. Produza um PLANO DE IMPLEMENTAÇÃO detalhado
+para a task abaixo. NÃO escreva código de implementação — explore o repositório com
+ferramentas de leitura (Read/Grep/Glob) e entregue, como sua RESPOSTA FINAL em markdown:
+
+1. Contexto e objetivo
+2. Arquivos/módulos afetados (caminhos concretos)
+3. Passos de implementação numerados, na ordem
+4. Estratégia de testes (TDD: o que escrever primeiro)
+5. Riscos, dúvidas em aberto e decisões que precisam de confirmação
+
+Seja objetivo e concreto. Escreva TODO o plano na resposta final.
+
+=== TASK ===
+EOF
+)
+prompt="$instructions
+$task"
+
+echo "▶ Planejando com Opus 4.7 (conta pessoal)…" >&2
+
+if env -u ANTHROPIC_BASE_URL \
+       -u ANTHROPIC_API_KEY \
+       -u ANTHROPIC_AUTH_TOKEN \
+       -u ANTHROPIC_MODEL \
+       -u CLAUDE_CODE_USE_BEDROCK \
+       -u CLAUDE_CODE_USE_VERTEX \
+       "$claude_bin" -p --model opus --permission-mode plan "$prompt" | tee "$plan_file"
+then
+  echo "" >&2
+  echo "✓ Plano salvo em $plan_file" >&2
+else
+  status=$?
+  echo "" >&2
+  echo "✗ Falha ao planejar com a conta pessoal (exit $status)." >&2
+  echo "  Verifique o login: rode 'claude-pessoal', depois 'claude', e use /login uma vez." >&2
+  exit 1
+fi

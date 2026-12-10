@@ -1,0 +1,4 @@
+#!/bin/sh
+# Corte: as campanhas v3 da Clase Viva começam em 24/11 23:59; antes disso só a revisão da Meta visitou a página.
+export TARDE_DESDE="${TARDE_DESDE:-2026-11-24 23:59}"
+SHAPE_REVIEW=/home/kayo/shape-review exec /home/kayo/shape-review/painel/painel "$@"

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Brave headless do agente no Windows, com cópia dos logins do Brave principal.
+# CDP: 127.0.0.1:9333 (Windows/Herdr) e <gateway WSL>:9334 (relay, pro WSL).
+set -euo pipefail
+WIN_HOME='C:\Users\kayo-silva'
+PS=(powershell.exe -NoProfile -ExecutionPolicy Bypass)
+GATEWAY=$(ip route | awk '/^default/ {print $3; exit}')
+
+stop() {
+  "${PS[@]}" -Command "Get-CimInstance Win32_Process | Where-Object { (\$_.Name -eq 'brave.exe' -and \$_.CommandLine -like '*.agent-brave*') -or (\$_.Name -eq 'node.exe' -and \$_.CommandLine -like '*agent-brave-relay*') } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"
+}
+
+start() {
+  "${PS[@]}" -File "$WIN_HOME\\.agent-brave-start.ps1"
+  "${PS[@]}" -Command "Start-Process -WindowStyle Hidden 'C:\Program Files\nodejs\node.exe' -ArgumentList '$WIN_HOME\.agent-brave-relay.js','$GATEWAY'"
+  for _ in $(seq 1 20); do
+    curl -sf -m 1 "http://$GATEWAY:9334/json/version" >/dev/null && { echo "ok: http://$GATEWAY:9334"; return; }
+    sleep 0.5
+  done
+  echo "erro: CDP não respondeu em $GATEWAY:9334" >&2; exit 1
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  restart) stop; sleep 1; start ;;
+  sync) stop; sleep 1; "${PS[@]}" -File "$WIN_HOME\\.agent-brave-sync.ps1" ;;
+  url) echo "http://$GATEWAY:9334" ;;
+  *) echo "uso: agent-brave start|stop|restart|sync|url" >&2; exit 2 ;;
+esac

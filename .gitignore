@@ -1,0 +1,6 @@
+fish/config.local.fish
+*.bak
+
+# local-only (trabalho / maquina)
+claude/settings.json
+claude/hooks/sem-build-evo6.sh

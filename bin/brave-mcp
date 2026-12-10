@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Playwright MCP plugado no Brave do agente (agent-brave). Sobe o Brave se estiver parado.
+set -euo pipefail
+URL=$(agent-brave url)
+curl -sf -m 2 "$URL/json/version" >/dev/null || agent-brave start >&2
+exec /home/kayo/.local/share/pi-node/node-v22.23.2-linux-x64/bin/node \
+  /home/kayo/.local/share/claude-mcp/node_modules/.bin/playwright-mcp --cdp-endpoint "$URL" "$@"
