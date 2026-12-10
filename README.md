@@ -27,8 +27,9 @@ What it does:
 4. installs Fisher plugins and configures the Tide prompt
 5. clones and builds [agentdeck](https://github.com/DevKayoS/agentdeck), the tmux sidebar for coding agents (needs `go` + `node`)
 6. links `bin/` into `~/.local/bin`
-7. sets up Claude Code: `CLAUDE.md`, `rules/` and hooks as symlinks, `settings.json` copied from the example when missing
-8. sets fish as the default shell
+7. applies the private work overlay if your account has access (see below)
+8. sets up Claude Code: `CLAUDE.md`, `rules/` and hooks as symlinks, `settings.json` copied from the example when missing
+9. sets fish as the default shell
 
 ### Requirements
 
@@ -64,14 +65,13 @@ task-done feat/login       # removes the worktree and the window (--force if dir
 Each task gets its own branch, its own build and its own agent, all sharing one `.git`.
 [agentdeck](https://github.com/DevKayoS/agentdeck) shows which of them finished and which one is waiting on you.
 
-## Local overrides
+## Local and work overrides
 
-These never reach the repo:
+Nothing machine- or job-specific lives here:
 
-- `~/.config/fish/config.local.fish`: machine-specific fish config
-- `claude/settings.json`: your real Claude Code settings. When present, the installer uses it instead of `settings.example.json`
-- `claude/hooks/*` listed in `.gitignore`: hooks tied to one job or machine
-
+- `~/.config/fish/config.local.fish`: machine-specific fish config, untracked
+- **work overlay**: a separate private repo (`DOTFILES_WORK_REPO`, defaults to mine) holding the real Claude Code `settings.json` and job-only hooks. The installer clones it into `~/dotfiles-amp` and runs its `install.sh` only when your `gh` account can see it. Anyone else gets `settings.example.json`
+- `claude/settings.json` is gitignored, so real settings can't leak back in
 
 ---
 

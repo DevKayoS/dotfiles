@@ -1,6 +1,5 @@
 fish/config.local.fish
 *.bak
 
-# local-only (trabalho / maquina)
+# settings reais ficam no overlay privado (dotfiles-amp), nunca aqui
 claude/settings.json
-claude/hooks/sem-build-evo6.sh

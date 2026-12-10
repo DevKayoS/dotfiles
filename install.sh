@@ -150,6 +150,18 @@ setup_claude() {
   fi
 }
 
+# Overlay privado do trabalho (settings e hooks do Grupo AMP). So roda se a
+# conta do gh tiver acesso; pra qualquer outra pessoa e pulado em silencio.
+WORK_REPO="${DOTFILES_WORK_REPO:-DevKayoS/dotfiles-amp}"
+WORK_SRC="${DOTFILES_WORK_SRC:-$HOME/dotfiles-amp}"
+setup_work_overlay() {
+  if [ ! -d "$WORK_SRC/.git" ]; then
+    gh repo view "$WORK_REPO" >/dev/null 2>&1 || { info "work overlay: no access to $WORK_REPO, skipping"; return; }
+    gh repo clone "$WORK_REPO" "$WORK_SRC" -- -q || { warn "work overlay: clone failed"; return; }
+  fi
+  "$WORK_SRC/install.sh"
+}
+
 # Skills proprias + memoria ficam num repo privado separado.
 CLAUDE_SKILLS_REPO="${CLAUDE_SKILLS_REPO:-DevKayoS/claude-skills}"
 CLAUDE_SKILLS_SRC="${CLAUDE_SKILLS_SRC:-$HOME/claude-skills}"
@@ -179,6 +191,7 @@ main() {
   link_fish
   link "$DOTFILES/tmux/tmux.conf" "$HOME/.tmux.conf"
   link_bin
+  setup_work_overlay
   setup_claude
   setup_claude_skills
   setup_agentdeck
